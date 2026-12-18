@@ -1,28 +1,44 @@
-import uuid
+import os
+from datetime import UTC, datetime
+from uuid import uuid4
 
-from src.api.db_api import get_client
+from supabase import create_client
 
 
-def create_chat(user_id, question, answer, model):
-    record = {
-        "id": str(uuid.uuid4()),
+def _get_client():
+    url = os.environ.get("SUPABASE_URL")
+    key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
+    if not url or not key:
+        raise RuntimeError(
+            "SUPABASE_URL 또는 SUPABASE_SERVICE_ROLE_KEY 환경변수가 없습니다."
+        )
+    return create_client(url, key)
+
+
+def create_chat(
+    user_id: str, question: str, answer: str, model: str = "openai"
+) -> dict:
+    client = _get_client()
+    payload = {
+        "id": str(uuid4()),
         "user_id": user_id,
         "question": question,
         "answer": answer,
         "model": model,
+        "created_at": datetime.now(UTC).isoformat(),
     }
-    result = get_client().table("aichat").insert(record).execute().data[0]
-    return result
+    res = client.table("aichat").insert(payload).execute()
+    return res.data[0] if res.data else payload
 
 
-def list_chat(limit=10):
-    result = (
-        get_client()
-        .table("aichat")
+def list_chat(user_id: str, limit: int = 20) -> list[dict]:
+    client = _get_client()
+    res = (
+        client.table("aichat")
         .select("*")
+        .eq("user_id", user_id)
         .order("created_at", desc=True)
         .limit(limit)
         .execute()
-        .data
     )
-    return result
+    return res.data or []

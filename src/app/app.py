@@ -1,36 +1,53 @@
-from src.api.llm_api import ask_llm
-from src.db.aichat import create_chat
+from fastapi import FastAPI, HTTPException, Query
+from pydantic import BaseModel, Field
+
+from src.app.llm_api import ask_llm
+from src.db.aichat import create_chat, list_chat
+
+app = FastAPI(title="AI Chat API")
 
 
-def main():
-    user_id = "jmlee"
-    print("대화를 시작합니다. 종료하려면 'q' 또는 'exit'를 입력하세요.\n")
-
-    while True:
-        try:
-            user_input = input("Input: ").strip()
-        except (EOFError, KeyboardInterrupt):
-            print("\n대화를 종료합니다.")
-            break
-
-        if not user_input:
-            continue
-
-        if user_input.lower() in ("q", "exit"):
-            print("대화를 종료합니다.")
-            break
-
-        try:
-            result = ask_llm(user_input, provider="openai")
-            answer = result["answer"]
-            model = result["model"]
-            print(f"\n[{model}]\n{answer}\n")
-            create_chat(
-                user_id=user_id, question=user_input, answer=answer, model=model
-            )
-        except Exception as e:
-            print(f"[오류] {e}\n")
+class ChatModel(BaseModel):
+    user_id: str = Field(..., min_length=1, max_length=100)
+    question: str = Field(..., min_length=1, max_length=4000)
 
 
-if __name__ == "__main__":
-    main()
+def build_prompt(question: str) -> str:
+    return f"다음 질문에 명확하고 정확하게 답변하세요.\n\n질문: {question}"
+
+
+@app.post("/api/chat")
+def run_chat(payload: ChatModel) -> dict:
+    prompt = build_prompt(payload.question)
+    try:
+        result = ask_llm(prompt, provider="openai")
+        answer = result["answer"]
+        model = result["model"]
+        saved = create_chat(
+            user_id=payload.user_id,
+            question=payload.question,
+            answer=answer,
+            model=model,
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    return {
+        "user_id": payload.user_id,
+        "question": payload.question,
+        "answer": answer,
+        "model": model,
+        "saved": saved,
+    }
+
+
+@app.get("/api/chat/{user_id}")
+def get_chats(user_id: str, limit: int = Query(default=20, ge=1, le=100)) -> dict:
+    try:
+        items = list_chat(user_id=user_id, limit=limit)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    return {
+        "user_id": user_id,
+        "count": len(items),
+        "items": items,
+    }
