@@ -42,3 +42,16 @@ def list_chat(user_id: str, limit: int = 20) -> list[dict]:
         .execute()
     )
     return res.data or []
+
+
+def list_all_chats(limit: int = 50):
+    safe_limit = max(1, min(int(limit), 200))
+    res = (
+        get_supabase()
+        .table("aichat")
+        .select("*")
+        .order("created_at", desc=True)
+        .limit(safe_limit)
+        .execute()
+    )
+    return res.data or []

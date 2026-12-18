@@ -51,3 +51,9 @@ def get_chats(user_id: str, limit: int = Query(default=20, ge=1, le=100)) -> dic
         "count": len(items),
         "items": items,
     }
+
+
+@app.get("/api/chat")
+def get_all_chats(limit: int = 50):
+    items = list_all_chats(limit=limit)
+    return {"count": len(items), "items": items}
