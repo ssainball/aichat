@@ -6,7 +6,7 @@ from openai import OpenAI
 load_dotenv()
 
 
-def ask_llm(prompt):
+def ask_llm(prompt, provider="openai"):
     if not prompt.strip():
         raise ValueError("모델에 보낼 문장을 입력하세요.")
 
