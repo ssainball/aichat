@@ -1,19 +1,28 @@
-from src.api.db_api import *
+import uuid
+
+from src.api.db_api import get_client
+
 
 def create_chat(user_id, question, answer, model):
-    ""
     record = {
-        "id": get_date_key(),
+        "id": str(uuid.uuid4()),
         "user_id": user_id,
         "question": question,
         "answer": answer,
-        "model": model
+        "model": model,
     }
     result = get_client().table("aichat").insert(record).execute().data[0]
     return result
 
 
-def list_chat(limit= 10):
-    ""
-    result = get_client().table("aichat").select("*").order("created_at",desc=True).limit(limit).execute().data
+def list_chat(limit=10):
+    result = (
+        get_client()
+        .table("aichat")
+        .select("*")
+        .order("created_at", desc=True)
+        .limit(limit)
+        .execute()
+        .data
+    )
     return result
