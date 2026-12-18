@@ -1,10 +1,23 @@
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from src.app.llm_api import ask_llm
-from src.db.aichat import create_chat, list_chat
+from src.db.aichat import list_all_chats, verify_admin
 
 app = FastAPI(title="AI Chat API")
+
+
+@app.get("/api/admin/chats")
+def get_admin_all_chats(
+    limit: int = 50,
+    x_admin_id: str | None = Header(default=None),
+    x_admin_key: str | None = Header(default=None),
+):
+    if not verify_admin(x_admin_id or "", x_admin_key or ""):
+        raise HTTPException(status_code=401, detail="관리자 인증에 실패했습니다.")
+
+    items = list_all_chats(limit=limit)
+    return {"count": len(items), "items": items}
 
 
 class ChatModel(BaseModel):
