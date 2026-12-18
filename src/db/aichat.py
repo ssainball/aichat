@@ -44,11 +44,11 @@ def list_chat(user_id: str, limit: int = 20) -> list[dict]:
     return res.data or []
 
 
-def list_all_chats(limit: int = 50):
+def list_all_chats(limit: int = 50) -> list[dict]:
     safe_limit = max(1, min(int(limit), 200))
+    client = _get_client()
     res = (
-        get_supabase()
-        .table("aichat")
+        client.table("aichat")
         .select("*")
         .order("created_at", desc=True)
         .limit(safe_limit)
@@ -63,9 +63,9 @@ def verify_admin(admin_id: str, admin_key: str) -> bool:
     if not clean_id or not clean_key:
         return False
 
+    client = _get_client()
     res = (
-        get_supabase()
-        .table("admin_users")
+        client.table("admin_users")
         .select("id, admin_id, is_active")
         .eq("admin_id", clean_id)
         .eq("admin_key", clean_key)
@@ -74,16 +74,3 @@ def verify_admin(admin_id: str, admin_key: str) -> bool:
         .execute()
     )
     return bool(res.data)
-
-
-def list_all_chats(limit: int = 50):
-    safe_limit = max(1, min(int(limit), 200))
-    res = (
-        get_supabase()
-        .table("aichat")
-        .select("*")
-        .order("created_at", desc=True)
-        .limit(safe_limit)
-        .execute()
-    )
-    return res.data or []
