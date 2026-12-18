@@ -55,3 +55,35 @@ def list_all_chats(limit: int = 50):
         .execute()
     )
     return res.data or []
+
+
+def verify_admin(admin_id: str, admin_key: str) -> bool:
+    clean_id = (admin_id or "").strip()
+    clean_key = (admin_key or "").strip()
+    if not clean_id or not clean_key:
+        return False
+
+    res = (
+        get_supabase()
+        .table("admin_users")
+        .select("id, admin_id, is_active")
+        .eq("admin_id", clean_id)
+        .eq("admin_key", clean_key)
+        .eq("is_active", True)
+        .limit(1)
+        .execute()
+    )
+    return bool(res.data)
+
+
+def list_all_chats(limit: int = 50):
+    safe_limit = max(1, min(int(limit), 200))
+    res = (
+        get_supabase()
+        .table("aichat")
+        .select("*")
+        .order("created_at", desc=True)
+        .limit(safe_limit)
+        .execute()
+    )
+    return res.data or []
